@@ -46,3 +46,20 @@
     b.appendChild(s); setTimeout(() => s.remove(), 600);
   }));
 })();
+
+// 6. Quantity slider: keep the range slider and the number box in sync,
+//    and paint the filled part of the track.
+document.querySelectorAll('input.slider[data-sync]').forEach((range) => {
+  const box = document.getElementById(range.dataset.sync);
+  const paint = () => {
+    const pct = (range.value - range.min) * 100 / (range.max - range.min);
+    range.style.setProperty('--fill', pct + '%');
+  };
+  range.addEventListener('input', () => { box.value = range.value; paint(); });
+  box.addEventListener('input', () => {
+    const v = parseInt(box.value || '1', 10);
+    if (v > +range.max) range.max = v;
+    range.value = v; paint();
+  });
+  paint();
+});

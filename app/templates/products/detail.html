@@ -31,9 +31,16 @@
         <label><input type="radio" name="kind" value="IN" checked><span>{{ icon('in', 16) }} Stock in</span></label>
         <label><input type="radio" name="kind" value="OUT"><span>{{ icon('out', 16) }} Stock out</span></label>
       </div>
-      <label class="field"><span>Quantity</span><input name="quantity" type="number" min="1" required placeholder="0"></label>
+      <div class="field slider-card">
+        <span>Quantity <em>· drag or type</em></span>
+        <div class="slider-row">
+          <input class="slider" type="range" min="1" max="20" value="1" aria-label="Quantity slider" data-sync="qty">
+          <input id="qty" class="qty-input" name="quantity" type="number" min="1" required value="1">
+        </div>
+        <div class="slider-ticks">{% for t in [1, 5, 10, 15, 20] %}<span>{{ t }}</span>{% endfor %}</div>
+      </div>
       <label class="field"><span>Note <em>(optional)</em></span><input name="note" maxlength="200" placeholder="e.g. Delivery from supplier"></label>
-      <button class="btn btn-lime btn-block">{{ icon('check', 16) }} Record movement</button>
+      <button class="btn btn-dark btn-block">{{ icon('check', 16) }} Record movement</button>
     </form>
   </section>
 

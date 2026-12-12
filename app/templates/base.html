@@ -5,7 +5,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Inventory{% endblock %} · StockRoom</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230c0c0c'/><path d='M16 7l8 4.5v9L16 25l-8-4.5v-9z' fill='none' stroke='%23c6f24e' stroke-width='2.4' stroke-linejoin='round'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23262826'/><path d='M16 7l8 4.5v9L16 25l-8-4.5v-9z' fill='none' stroke='%23a3c49b' stroke-width='2.4' stroke-linejoin='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Syne:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -76,6 +79,12 @@
     {% endfor %}
   {% endwith %}
 </div>
+<nav class="bottom-nav" aria-label="Main">
+  <a href="{{ url_for('inventory.dashboard') }}" class="{{ 'active' if ep == 'inventory.dashboard' }}">{{ icon('grid', 20) }}<span>Home</span></a>
+  <a href="{{ url_for('inventory.product_list') }}" class="{{ 'active' if ep in ['inventory.product_list','inventory.product_detail','inventory.product_edit'] and not restock }}">{{ icon('box', 20) }}<span>Products</span></a>
+  <a href="{{ url_for('inventory.product_list', sort='qty_asc') }}" class="{{ 'active' if restock }}">{{ icon('alert', 20) }}<span>Restock</span></a>
+  <a href="{{ url_for('inventory.product_create') }}" class="{{ 'active' if ep == 'inventory.product_create' }}">{{ icon('plus', 20) }}<span>Add</span></a>
+</nav>
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>
