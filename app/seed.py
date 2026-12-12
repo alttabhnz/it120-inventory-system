@@ -1,6 +1,6 @@
 """Load sample data for demos:  docker compose exec web python -m app.seed
 
-Adds a few products and a week of stock movements so the dashboard charts
+Adds a few products and two weeks of stock movements so the dashboard charts
 have something to show. It refuses to run if products already exist.
 """
 import random
@@ -42,11 +42,11 @@ def main() -> None:
         now = datetime.now(timezone.utc)
         for sku, name, cat, price in SAMPLE:
             p = svc.create_product({"sku": sku, "name": name, "category": cat, "price": price})
-            # A week of deliveries and sales, oldest first.
-            for day in range(6, -1, -1):
+            # Two weeks of deliveries and sales, oldest first.
+            for day in range(13, -1, -1):
                 when = now - timedelta(days=day)
-                if day == 6 or rng.random() < 0.45:
-                    t = svc.stock_in(p.id, rng.randint(8, 30) if day == 6 else rng.randint(4, 14),
+                if day == 13 or rng.random() < 0.45:
+                    t = svc.stock_in(p.id, rng.randint(15, 35) if day == 13 else rng.randint(4, 14),
                                      "Supplier delivery")
                     t.created_at = when - timedelta(hours=rng.randint(4, 8))
                 if p.quantity > 4 and rng.random() < 0.85:

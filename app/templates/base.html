@@ -1,14 +1,14 @@
-{% from "partials/ui.html" import icon %}
+{% from "partials/ui.html" import icon, avatar %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Inventory{% endblock %} · StockRoom</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23262826'/><path d='M16 7l8 4.5v9L16 25l-8-4.5v-9z' fill='none' stroke='%23a3c49b' stroke-width='2.4' stroke-linejoin='round'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230c0c0c'/><path d='M16 7l8 4.5v9L16 25l-8-4.5v-9z' fill='none' stroke='%23c6f24e' stroke-width='2.4' stroke-linejoin='round'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Syne:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -17,19 +17,21 @@
 <div class="shell">
   <aside class="sidebar">
     <a class="logo" href="{{ url_for('inventory.dashboard') }}">
-      <span class="logo-mark">{{ icon('box', 18) }}</span>
+      <span class="logo-mark">{{ icon('layers', 18) }}</span>
       <span>StockRoom</span>
     </a>
-
     <nav class="nav">
-      <span class="nav-label">Overview</span>
+      <span class="nav-label">Discover</span>
       <a href="{{ url_for('inventory.dashboard') }}" class="{{ 'active' if ep == 'inventory.dashboard' }}">{{ icon('grid') }}<span>Dashboard</span></a>
       <span class="nav-label">Inventory</span>
       <a href="{{ url_for('inventory.product_list') }}" class="{{ 'active' if ep in ['inventory.product_list','inventory.product_detail','inventory.product_edit'] and not restock }}">{{ icon('box') }}<span>Products</span></a>
-      <a href="{{ url_for('inventory.product_list', sort='qty_asc') }}" class="{{ 'active' if restock }}">{{ icon('alert') }}<span>Restock list</span></a>
+      <a href="{{ url_for('inventory.categories') }}" class="{{ 'active' if ep == 'inventory.categories' }}">{{ icon('folder') }}<span>Categories</span></a>
+      <a href="{{ url_for('inventory.product_list', sort='qty_asc') }}" class="{{ 'active' if restock }}">{{ icon('truck') }}<span>Restock</span>{% if alerts %}<em class="nav-badge">{{ alerts|length }}</em>{% endif %}</a>
       <a href="{{ url_for('inventory.product_create') }}" class="{{ 'active' if ep == 'inventory.product_create' }}">{{ icon('plus') }}<span>Add product</span></a>
+      <span class="nav-label">Settings</span>
+      <a href="{{ url_for('inventory.settings') }}" class="{{ 'active' if ep == 'inventory.settings' }}">{{ icon('settings') }}<span>Settings</span></a>
+      <a href="https://github.com/alttabhnz/it120-inventory-system#readme" target="_blank" rel="noopener">{{ icon('help') }}<span>Help</span></a>
     </nav>
-
     <div class="sidebar-card">
       <span class="sidebar-card-icon">{{ icon('database', 16) }}</span>
       <strong>PostgreSQL</strong>
@@ -41,22 +43,35 @@
   <div class="main">
     <header class="topbar">
       <div class="topbar-title">
-        <p class="eyebrow">{% block eyebrow %}Inventory{% endblock %}</p>
+        {% block eyebrow_wrap %}<p class="eyebrow">{% block eyebrow %}{% endblock %}</p>{% endblock %}
         <h1>{% block heading %}{% endblock %}</h1>
       </div>
       <form class="search" method="get" action="{{ url_for('inventory.product_list') }}">
-        {{ icon('search', 17) }}
-        <input name="q" value="{{ request.args.get('q', '') }}" placeholder="Search products, SKU or category" aria-label="Search products">
+        {{ icon('search', 18) }}
+        <input name="q" value="{{ request.args.get('q', '') }}" placeholder="Search product, SKU, category" aria-label="Search products">
         <kbd>/</kbd>
       </form>
       <div class="topbar-actions">
-        {% block actions %}
-        <a class="btn btn-dark" href="{{ url_for('inventory.product_create') }}"><span class="btn-icon">{{ icon('plus', 15) }}</span><span>New product</span></a>
-        {% endblock %}
+        {% block actions %}{% endblock %}
         <div class="user-chip">
           <span class="user-avatar">SA</span>
-          <div><strong>Store Admin</strong><small>Inventory</small></div>
+          <div><strong>Store Admin</strong><small>Inventory Manager</small></div>
+          {{ icon('chevron', 16) }}
         </div>
+        <details class="bell">
+          <summary aria-label="Notifications">{{ icon('bell', 19) }}{% if alerts %}<i class="bell-dot"></i>{% endif %}</summary>
+          <div class="bell-panel">
+            <div class="bell-head"><strong>Notifications</strong><span class="count">{{ alerts|length }}</span></div>
+            {% for p in alerts[:6] %}
+            <a class="bell-item" href="{{ url_for('inventory.product_detail', product_id=p.id) }}">
+              {{ avatar(p.name) }}
+              <div><b>{{ p.name }}</b><small>{{ 'Out of stock' if p.quantity == 0 else 'Only ' ~ p.quantity ~ ' left' }} · restock soon</small></div>
+            </a>
+            {% else %}
+            <p class="muted small bell-empty">You're all caught up.</p>
+            {% endfor %}
+          </div>
+        </details>
       </div>
     </header>
 
@@ -66,6 +81,13 @@
     <footer class="foot">StockRoom · Inventory Management System · Flask + PostgreSQL on Docker</footer>
   </div>
 </div>
+
+<nav class="bottom-nav" aria-label="Main">
+  <a href="{{ url_for('inventory.dashboard') }}" class="{{ 'active' if ep == 'inventory.dashboard' }}">{{ icon('grid', 20) }}<span>Home</span></a>
+  <a href="{{ url_for('inventory.product_list') }}" class="{{ 'active' if ep in ['inventory.product_list','inventory.product_detail','inventory.product_edit'] and not restock }}">{{ icon('box', 20) }}<span>Products</span></a>
+  <a href="{{ url_for('inventory.product_list', sort='qty_asc') }}" class="{{ 'active' if restock }}">{{ icon('truck', 20) }}<span>Restock</span></a>
+  <a href="{{ url_for('inventory.product_create') }}" class="{{ 'active' if ep == 'inventory.product_create' }}">{{ icon('plus', 20) }}<span>Add</span></a>
+</nav>
 
 <div class="toasts">
   {% with messages = get_flashed_messages(with_categories=true) %}
@@ -79,12 +101,6 @@
     {% endfor %}
   {% endwith %}
 </div>
-<nav class="bottom-nav" aria-label="Main">
-  <a href="{{ url_for('inventory.dashboard') }}" class="{{ 'active' if ep == 'inventory.dashboard' }}">{{ icon('grid', 20) }}<span>Home</span></a>
-  <a href="{{ url_for('inventory.product_list') }}" class="{{ 'active' if ep in ['inventory.product_list','inventory.product_detail','inventory.product_edit'] and not restock }}">{{ icon('box', 20) }}<span>Products</span></a>
-  <a href="{{ url_for('inventory.product_list', sort='qty_asc') }}" class="{{ 'active' if restock }}">{{ icon('alert', 20) }}<span>Restock</span></a>
-  <a href="{{ url_for('inventory.product_create') }}" class="{{ 'active' if ep == 'inventory.product_create' }}">{{ icon('plus', 20) }}<span>Add</span></a>
-</nav>
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>

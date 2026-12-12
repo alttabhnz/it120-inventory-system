@@ -1,0 +1,71 @@
+{# Product table with search, sort and category filter. Used on the dashboard and the Products page. #}
+{% from "partials/ui.html" import icon, status, avatar %}
+{% macro sort_th(label, asc, desc=None, cls='') -%}
+  {% set active = sort in [asc, desc] %}
+  {% set next = desc if (sort == asc and desc) else asc %}
+  <th class="{{ cls }}"><a class="th-sort {{ 'on' if active }}" href="{{ url_for(request.endpoint, q=q or None, category=category or None, sort=next) }}{{ anchor }}">{{ label }} {{ icon('sort', 12) }}</a></th>
+{%- endmacro %}
+<section class="card table-card reveal" id="products">
+  <div class="card-head table-head">
+    <h2>{{ table_title }} <span class="count">{{ products|length }}</span></h2>
+    <form class="toolbar" method="get" action="{{ url_for(request.endpoint) }}{{ anchor }}" data-autosubmit>
+      <div class="field-inline search-sm">{{ icon('search', 15) }}<input name="q" value="{{ q }}" placeholder="Search product, etc"></div>
+      <span class="toolbar-label">Sort by:</span>
+      <label class="select">
+        <select name="sort" aria-label="Sort by">
+          {% for k, label in sort_options.items() %}<option value="{{ k }}" {{ 'selected' if k == sort }}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="select">
+        <select name="category" aria-label="Category">
+          <option value="">All Categories</option>
+          {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}
+        </select>
+      </label>
+      {% if q or category or sort != 'name' %}<a class="link" href="{{ url_for(request.endpoint) }}{{ anchor }}">Reset</a>{% endif %}
+    </form>
+  </div>
+  {% if products %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th class="idx">#</th>
+      <th class="img-col">Image</th>
+      {{ sort_th('Product ID', 'sku') }}
+      {{ sort_th('Product Name', 'name', 'name_desc') }}
+      {{ sort_th('Price', 'price_asc', 'price_desc', 'num') }}
+      {{ sort_th('Qty', 'qty_asc', 'qty_desc', 'num') }}
+      <th>Status</th>
+      <th class="num">Action</th>
+    </tr></thead>
+    <tbody>
+    {% for p in products[:limit] %}
+    <tr class="row-in" style="--d: {{ [loop.index0, 12]|min * 40 }}ms">
+      <td class="idx">{{ loop.index }}</td>
+      <td class="img-col">{{ avatar(p.name) }}</td>
+      <td><code>{{ p.sku }}</code></td>
+      <td><a class="prod-name" href="{{ url_for('inventory.product_detail', product_id=p.id) }}">{{ p.name }}</a><small class="prod-cat">{{ p.category }}</small></td>
+      <td class="num">₱{{ "{:,.2f}".format(p.price) }}</td>
+      <td class="num"><b>{{ p.quantity }}</b></td>
+      <td>{{ status(p.quantity, threshold) }}</td>
+      <td class="num row-actions">
+        <a class="icon-btn" href="{{ url_for('inventory.product_detail', product_id=p.id) }}" title="View">{{ icon('chart', 15) }}</a>
+        <a class="icon-btn" href="{{ url_for('inventory.product_edit', product_id=p.id) }}" title="Edit">{{ icon('edit', 15) }}</a>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if limit and products|length > limit %}
+  <div class="table-foot"><span class="muted small">Showing {{ limit }} of {{ products|length }}</span><a class="link" href="{{ url_for('inventory.product_list', q=q or None, category=category or None, sort=sort if sort != 'name' else None) }}">View all products →</a></div>
+  {% endif %}
+  {% else %}
+  <div class="empty">
+    <span class="empty-icon">{{ icon('box', 28) }}</span>
+    <h3>{{ 'No matching products' if (q or category) else 'No products yet' }}</h3>
+    <p>{{ 'Try another search or category.' if (q or category) else 'Add your first product to start tracking stock.' }}</p>
+    <a class="btn btn-dark" href="{{ url_for('inventory.product_create') }}"><span class="btn-icon">{{ icon('plus', 15) }}</span> Add product</a>
+  </div>
+  {% endif %}
+</section>

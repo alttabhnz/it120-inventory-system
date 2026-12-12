@@ -31,6 +31,12 @@ class InMemoryProductRepository(ProductRepository):
             items.sort(key=lambda p: p.quantity, reverse=True)
         elif sort == "price_desc":
             items.sort(key=lambda p: p.price, reverse=True)
+        elif sort == "price_asc":
+            items.sort(key=lambda p: p.price)
+        elif sort == "sku":
+            items.sort(key=lambda p: p.sku)
+        elif sort == "name_desc":
+            items.sort(key=lambda p: p.name, reverse=True)
         elif sort == "newest":
             items.sort(key=lambda p: p.id, reverse=True)
         return items
@@ -45,6 +51,7 @@ class InMemoryProductRepository(ProductRepository):
         return next((p for p in self._items.values() if p.sku == sku), None)
 
     def add(self, product: Product) -> Product:
+        product.created_at = product.created_at or datetime.now(timezone.utc)
         product.id = self._next_id
         self._next_id += 1
         self._items[product.id] = product

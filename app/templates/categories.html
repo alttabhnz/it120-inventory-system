@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "partials/ui.html" import icon %}
+{% block title %}Categories{% endblock %}
+{% block eyebrow %}Inventory / Categories{% endblock %}
+{% block heading %}Categories{% endblock %}
+{% block content %}
+{% set top = (rows[0].value if rows else 0) or 1 %}
+<div class="cat-grid">
+  {% for r in rows %}
+  <a class="card cat-card reveal" style="animation-delay: {{ loop.index0 * 70 }}ms" href="{{ url_for('inventory.product_list', category=r.name) }}">
+    <div class="cat-top"><span class="cat-icon">{{ icon('folder', 18) }}</span>{% if r.low %}<span class="tag tag-amber">{{ r.low }} low</span>{% else %}<span class="tag tag-dark">Sufficient</span>{% endif %}</div>
+    <h3>{{ r.name }}</h3>
+    <div class="cat-stats">
+      <div><small>Products</small><b>{{ r.products }}</b></div>
+      <div><small>Units</small><b>{{ r.units }}</b></div>
+      <div><small>Value</small><b>₱{{ "{:,.0f}".format(r.value) }}</b></div>
+    </div>
+    <div class="progress"><span style="width: {{ [r.value * 100 / top, 2]|max }}%; --d: {{ loop.index0 * 90 }}ms"></span></div>
+    <span class="cat-link">View products {{ icon('arrow-right', 14) }}</span>
+  </a>
+  {% else %}
+  <div class="card empty"><span class="empty-icon">{{ icon('folder', 28) }}</span><h3>No categories yet</h3><p>Categories appear when you add products.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

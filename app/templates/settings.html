@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "partials/ui.html" import icon %}
+{% block title %}Settings{% endblock %}
+{% block eyebrow %}Settings{% endblock %}
+{% block heading %}System settings{% endblock %}
+{% block content %}
+<div class="settings-grid">
+  <section class="card reveal">
+    <div class="card-head"><h2>Running configuration</h2><span class="tag tag-dark">Read only</span></div>
+    <p class="muted small" style="margin-top:-6px">These values come from environment variables in <code>.env</code>, passed in by Docker Compose. Secrets are never shown.</p>
+    <dl class="kv">
+      {% for k, v in info.items() %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}
+    </dl>
+  </section>
+  <section class="card reveal">
+    <div class="card-head"><h2>How to change them</h2></div>
+    <ol class="steps">
+      <li><b>Edit <code>.env</code></b><span>For example <code>LOW_STOCK_THRESHOLD=10</code>.</span></li>
+      <li><b>Recreate the web container</b><span><code>docker compose up -d</code></span></li>
+      <li><b>Refresh this page</b><span>The new value shows here and on the dashboard.</span></li>
+    </ol>
+    <a class="btn btn-ghost" href="https://github.com/alttabhnz/it120-inventory-system#readme" target="_blank" rel="noopener">{{ icon('external', 15) }} Open README</a>
+  </section>
+</div>
+{% endblock %}

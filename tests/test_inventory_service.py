@@ -74,3 +74,16 @@ def test_weekly_movement_and_category_share(svc):
     d = svc.dashboard()
     assert d["week"]["total_in"] == 8 and d["week"]["total_out"] == 3
     assert d["categories"][0]["name"] == "Food" and round(d["categories"][0]["pct"]) == 100
+
+
+def test_dashboard_trends_and_restock_plan(svc):
+    a = svc.create_product({"sku": "A", "name": "Apple", "category": "Food", "quantity": 20})
+    b = svc.create_product({"sku": "B", "name": "Bolt", "category": "Hardware", "quantity": 6})
+    svc.stock_out(a.id, 5)
+    svc.stock_out(b.id, 4)
+    d = svc.dashboard()
+    assert d["new_products"] == 2
+    assert d["level_left"] == 17 and d["level_of"] == 26
+    assert [r["name"] for r in d["sales_by_category"]] == ["Food", "Hardware"]
+    assert d["restock"][0]["product"].name == "Bolt" and d["restock"][0]["suggested"] == 20
+    assert {c["name"]: c["units"] for c in svc.category_summary()} == {"Food": 15, "Hardware": 2}

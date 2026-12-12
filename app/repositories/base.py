@@ -11,7 +11,7 @@ from ..models import Product, StockTransaction
 class ProductRepository(ABC):
     @abstractmethod
     def list(self, search: str = "", category: str = "", sort: str = "name") -> list[Product]:
-        """sort: name | qty_asc | qty_desc | price_desc | newest"""
+        """sort: name | name_desc | sku | qty_asc | qty_desc | price_asc | price_desc | newest"""
 
     @abstractmethod
     def categories(self) -> list[str]: ...

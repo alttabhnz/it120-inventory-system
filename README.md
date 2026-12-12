@@ -89,7 +89,7 @@ docker compose ps
 
 Open **http://localhost:8000** in your browser.
 
-Optional: load sample products and a week of stock movements so the dashboard
+Optional: load sample products and two weeks of stock movements so the dashboard
 charts have data for your demo (only works on an empty database):
 
 ```bash
@@ -147,6 +147,10 @@ docker stop inventory_web_solo && docker rm inventory_web_solo
 ```
 
 ## Environment variables
+
+The app's **Settings** page (sidebar → Settings) shows the values the running
+container received, including the container hostname, with secrets hidden.
+It is a quick way to show environment variables working during the demo.
 
 | Variable | Used by | Meaning |
 |---|---|---|

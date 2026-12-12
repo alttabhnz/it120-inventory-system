@@ -1,64 +1,11 @@
 {% extends "base.html" %}
-{% from "partials/ui.html" import icon, status, avatar %}
+{% from "partials/ui.html" import icon %}
 {% block title %}Products{% endblock %}
-{% block eyebrow %}Inventory / Catalog{% endblock %}
-{% block heading %}Products{% endblock %}
+{% block eyebrow %}Inventory / Products{% endblock %}
+{% block heading %}{{ 'Restock list' if sort == 'qty_asc' else 'Products' }}{% endblock %}
+{% block actions %}<a class="btn btn-dark" href="{{ url_for('inventory.product_create') }}"><span class="btn-icon">{{ icon('plus', 15) }}</span><span>New product</span></a>{% endblock %}
 {% block content %}
-<section class="card table-card reveal">
-  <div class="card-head table-head">
-    <h2>{% if q %}Results for “{{ q }}”{% else %}All products{% endif %} <span class="count">{{ products|length }}</span></h2>
-    <form class="toolbar" method="get" data-autosubmit>
-      <div class="field-inline search-sm">{{ icon('search', 15) }}<input name="q" value="{{ q }}" placeholder="Search…"></div>
-      <input type="hidden" name="category" value="{{ category }}">
-      <label class="select">{{ icon('sort', 15) }}
-        <select name="sort" aria-label="Sort by">
-          {% for k, label in sort_options.items() %}<option value="{{ k }}" {{ 'selected' if k == sort }}>{{ label }}</option>{% endfor %}
-        </select>
-      </label>
-      {% if q or category or sort != 'name' %}<a class="link" href="{{ url_for('inventory.product_list') }}">Reset</a>{% endif %}
-    </form>
-  </div>
-  <div class="tabs" role="tablist">
-    <a class="tab {{ 'active' if not category }}" href="{{ url_for('inventory.product_list', q=q or None, sort=sort if sort != 'name' else None) }}">All products</a>
-    {% for c in categories %}
-    <a class="tab {{ 'active' if c == category }}" href="{{ url_for('inventory.product_list', category=c, q=q or None, sort=sort if sort != 'name' else None) }}">{{ c }}</a>
-    {% endfor %}
-  </div>
-  {% if products %}
-  <div class="table-wrap">
-  <table class="table">
-    <thead><tr><th class="idx">#</th><th>Product</th><th>SKU</th><th>Category</th><th class="num">Price</th><th>Stock</th><th>Status</th><th class="num">Action</th></tr></thead>
-    <tbody>
-    {% for p in products %}
-    <tr class="row-in" style="--d: {{ [loop.index0, 12]|min * 40 }}ms">
-      <td class="idx">{{ loop.index }}</td>
-      <td><div class="prod">{{ avatar(p.name) }}<a href="{{ url_for('inventory.product_detail', product_id=p.id) }}">{{ p.name }}</a></div></td>
-      <td><code>{{ p.sku }}</code></td>
-      <td><span class="chip">{{ p.category }}</span></td>
-      <td class="num">₱{{ "{:,.2f}".format(p.price) }}</td>
-      <td>
-        <div class="stock-cell">
-          <strong>{{ p.quantity }}</strong>
-          <div class="meter"><span class="{{ 'm-red' if p.quantity == 0 else 'm-amber' if p.quantity <= threshold else 'm-ok' }}" style="width: {{ [[p.quantity * 100 // (threshold * 4), 100]|min, 4]|max }}%"></span></div>
-        </div>
-      </td>
-      <td>{{ status(p.quantity, threshold) }}</td>
-      <td class="num row-actions">
-        <a class="icon-btn" href="{{ url_for('inventory.product_detail', product_id=p.id) }}" title="Open">{{ icon('chart', 15) }}</a>
-        <a class="icon-btn" href="{{ url_for('inventory.product_edit', product_id=p.id) }}" title="Edit">{{ icon('edit', 15) }}</a>
-      </td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  {% else %}
-  <div class="empty">
-    <span class="empty-icon">{{ icon('box', 28) }}</span>
-    <h3>{{ 'No matching products' if (q or category) else 'No products yet' }}</h3>
-    <p>{{ 'Try another search or category.' if (q or category) else 'Add your first product to start tracking stock.' }}</p>
-    <a class="btn btn-dark" href="{{ url_for('inventory.product_create') }}"><span class="btn-icon">{{ icon('plus', 15) }}</span> Add product</a>
-  </div>
-  {% endif %}
-</section>
+{% set table_title = 'Results for “' ~ q ~ '”' if q else (category or 'All products') %}
+{% set anchor = '' %}{% set limit = none %}
+{% include "partials/product_table.html" %}
 {% endblock %}

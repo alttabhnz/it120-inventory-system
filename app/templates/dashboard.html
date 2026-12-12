@@ -1,194 +1,211 @@
 {% extends "base.html" %}
 {% from "partials/ui.html" import icon, avatar, status %}
 {% block title %}Dashboard{% endblock %}
-{% block eyebrow %}Good to see you. Here's your stock today{% endblock %}
+{% block eyebrow_wrap %}{% endblock %}
 {% block heading %}Dashboard{% endblock %}
+{% macro trend(value, suffix='%', label='from last week', tone=None) -%}
+  {% set up = value >= 0 %}
+  <div class="trend">
+    {% if tone %}<span class="trend-chip {{ tone }}">{{ '%.0f'|format(value) }}{{ suffix }}</span>
+    {% else %}<span class="trend-chip {{ 'good' if up else 'bad' }}">{{ icon('up' if up else 'down', 11) }}{{ '+' if up }}{{ '%.2f'|format(value) if suffix == '%' else value }}{{ suffix }}</span>{% endif %}
+    <small>{{ label }}</small>
+  </div>
+{%- endmacro %}
 {% block content %}
 {% set n = stats.total_products or 1 %}
+<div class="dash">
+  <div class="dash-main">
 
-{% set healthy = stats.total_products - stats.low_stock|length %}
-{% set next = stats.low_stock[0] if stats.low_stock else none %}
-<div class="grid-top">
-  <section class="card today reveal">
-    <div class="card-head"><h2>Today's stock check</h2><span class="muted small">{{ stats.total_products }} products · {{ stats.categories|length }} categories</span></div>
-    <div class="today-stats">
-      <div class="today-item">
-        <span class="ring-icon">{{ icon('box', 22) }}</span>
-        <p>Products</p><strong data-count="{{ stats.total_products }}">{{ stats.total_products }}</strong>
+    {# ---------- KPI row ---------- #}
+    <div class="kpis">
+      <div class="card kpi reveal">
+        <div class="kpi-top"><span>Total Products</span><span class="kpi-more">{{ icon('dots', 16) }}</span></div>
+        <div class="kpi-row">
+          <strong data-count="{{ stats.total_products }}">{{ stats.total_products }}</strong>
+          {{ trend(stats.new_products, '', 'added this week') }}
+        </div>
       </div>
-      <div class="today-item">
-        <span class="ring-icon">{{ icon('layers', 22) }}</span>
-        <p>Units</p><strong data-count="{{ stats.total_units }}">{{ stats.total_units }}</strong>
+      <div class="card kpi reveal">
+        <div class="kpi-top"><span>Available Stock</span><span class="kpi-more">{{ icon('dots', 16) }}</span></div>
+        <div class="kpi-row">
+          <strong data-count="{{ stats.total_units }}">{{ "{:,}".format(stats.total_units) }}</strong>
+          {% if stats.units_start > 0 %}{{ trend(stats.units_change_pct) }}{% else %}{{ trend(stats.units_net, '', 'units this week') }}{% endif %}
+        </div>
       </div>
-      <div class="today-item">
-        <span class="ring-icon">{{ icon('peso', 22) }}</span>
-        <p>Stock value</p><strong data-count="{{ stats.stock_value }}" data-prefix="₱" data-decimals="0">₱{{ "{:,.0f}".format(stats.stock_value) }}</strong>
+      <div class="card kpi reveal">
+        <div class="kpi-top"><span>Low Stock</span><span class="kpi-more">{{ icon('dots', 16) }}</span></div>
+        <div class="kpi-row">
+          <strong data-count="{{ stats.low_only }}">{{ stats.low_only }}</strong>
+          {{ trend(stats.low_only * 100 / n, '%', 'of catalog', 'warn') }}
+        </div>
       </div>
-      <div class="today-item {{ 'warn' if stats.low_only }}">
-        <span class="ring-icon">{{ icon('alert', 22) }}</span>
-        <p>Low stock</p><strong data-count="{{ stats.low_only }}">{{ stats.low_only }}</strong><small>≤ {{ stats.threshold }} units</small>
-      </div>
-      <div class="today-item {{ 'bad' if stats.out_of_stock }}">
-        <span class="ring-icon">{{ icon('x', 22) }}</span>
-        <p>Out of stock</p><strong data-count="{{ stats.out_of_stock }}">{{ stats.out_of_stock }}</strong><small>{{ (stats.out_of_stock * 100 / n)|round|int }}% of catalog</small>
+      <div class="card kpi reveal">
+        <div class="kpi-top"><span>Out of Stock</span><span class="kpi-more">{{ icon('dots', 16) }}</span></div>
+        <div class="kpi-row">
+          <strong data-count="{{ stats.out_of_stock }}">{{ stats.out_of_stock }}</strong>
+          {{ trend(stats.out_of_stock * 100 / n, '%', 'of catalog', 'bad') }}
+        </div>
       </div>
     </div>
-  </section>
 
-  <section class="card feature reveal">
-    <div class="feature-art">
-      {% if next %}<span class="feature-letter">{{ next.name[:1]|upper }}</span>{% else %}<span class="feature-letter">{{ icon('check', 40) }}</span>{% endif %}
-    </div>
-    <div class="feature-body">
-      <p class="overline">Today's task</p>
-      {% if next %}
-      <h3>Restock<br>{{ next.name }}</h3>
-      <div class="feature-note">
-        <span class="mini-ring">{{ icon('alert', 14) }}</span>
-        <div><b>{{ 'Out of stock' if next.quantity == 0 else next.quantity ~ ' left' }}</b><small>{{ next.sku }} · {{ next.category }}</small></div>
-      </div>
-      {% else %}
-      <h3>All products<br>well stocked</h3>
-      <div class="feature-note"><span class="mini-ring">{{ icon('check', 14) }}</span><div><b>Nothing to do</b><small>Check again later</small></div></div>
-      {% endif %}
-      <div class="feature-foot">
-        {% set pct = (healthy * 100 / n) if stats.total_products else 100 %}
-        <svg class="progress-ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" pathLength="100" class="pr-track"/><circle cx="18" cy="18" r="15" pathLength="100" class="pr-bar" style="--p: {{ '%.1f'|format(pct) }}"/></svg>
-        <div><b>{{ healthy }} of {{ stats.total_products }}</b><small>products healthy</small></div>
-        <a class="round-btn" href="{{ url_for('inventory.product_detail', product_id=next.id) if next else url_for('inventory.product_list') }}" aria-label="Open">{{ icon('arrow-right', 16) }}</a>
-      </div>
-    </div>
-  </section>
-</div>
+    <div class="row-2">
+      {# ---------- Donut: value by category ---------- #}
+      <section class="card reveal">
+        <div class="card-head"><h2>Value by Category</h2><span class="ghost-select">Current stock</span></div>
+        {% if stats.categories and stats.stock_value > 0 %}
+        {% set colors = ['#0c0c0c', '#d4f75a', '#e9fbb0', '#f3fbd8', '#eef0ea', '#9aa58a'] %}
+        <div class="donut-wrap">
+          <div class="donut">
+            <svg viewBox="0 0 120 120">
+              {% for c in stats.categories %}
+              <circle class="donut-seg" cx="60" cy="60" r="44" pathLength="100"
+                      style="--len: {{ '%.3f'|format([c.pct - 1.6, 0.1]|max) }}; --off: {{ '%.3f'|format(-c.offset) }}; --d: {{ loop.index0 * 120 }}ms; stroke: {{ colors[loop.index0 % 6] }}">
+                <title>{{ c.name }}: {{ '%.0f'|format(c.pct) }}%</title>
+              </circle>
+              {% endfor %}
+            </svg>
+          </div>
+          <div class="legend">
+            <div class="legend-total"><small>Total stock value</small><strong data-count="{{ stats.stock_value }}" data-prefix="₱" data-decimals="2">₱{{ "{:,.2f}".format(stats.stock_value) }}</strong></div>
+            <ul>
+              {% for c in stats.categories[:5] %}
+              <li><i style="background: {{ colors[loop.index0 % 6] }}"></i><span>{{ c.name }} <em>({{ '%.0f'|format(c.pct) }}%)</em></span><b>₱{{ "{:,.0f}".format(c.value) }}</b></li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty small"><span class="empty-icon">{{ icon('pie', 22) }}</span><p>Add products with stock to see this chart.</p></div>
+        {% endif %}
+      </section>
 
-<div class="grid-a">
-  {# ---- Donut: stock value by category ---- #}
-  <section class="card reveal">
-    <div class="card-head"><h2>Value by category</h2><span class="muted small">Current stock</span></div>
-    {% if stats.categories and stats.stock_value > 0 %}
-    {% set colors = ['#a3c49b', '#6f8a69', '#dfe8d9', '#e3c47a', '#4f5f4c', '#b9c2b3'] %}
-    <div class="donut-wrap">
-      <div class="donut">
-        <svg viewBox="0 0 120 120">
-          <circle class="donut-track" cx="60" cy="60" r="46" pathLength="100"/>
-          {% for c in stats.categories %}
-          <circle class="donut-seg" cx="60" cy="60" r="46" pathLength="100"
-                  style="--len: {{ '%.3f'|format([c.pct - 0.6, 0.1]|max) }}; --off: {{ '%.3f'|format(-c.offset) }}; --d: {{ loop.index0 * 120 }}ms; stroke: {{ colors[loop.index0 % 6] }}">
-            <title>{{ c.name }}: {{ '%.0f'|format(c.pct) }}%</title>
-          </circle>
-          {% endfor %}
-        </svg>
-        <div class="donut-center"><small>Categories</small><strong>{{ stats.categories|length }}</strong></div>
-      </div>
-      <div class="legend">
-        <div class="legend-total"><small>Total stock value</small><strong data-count="{{ stats.stock_value }}" data-prefix="₱" data-decimals="2">₱{{ "{:,.2f}".format(stats.stock_value) }}</strong></div>
-        <ul>
-          {% for c in stats.categories[:6] %}
-          <li><i style="background: {{ colors[loop.index0 % 6] }}"></i><span>{{ c.name }} <em>({{ '%.0f'|format(c.pct) }}%)</em></span><b>₱{{ "{:,.0f}".format(c.value) }}</b></li>
+      {# ---------- Area chart: stock movement ---------- #}
+      <section class="card reveal">
+        {% set w = stats.week %}
+        <div class="card-head"><h2>Stock Movement</h2><span class="ghost-select">This week {{ icon('chevron', 12) }}</span></div>
+        <div class="movement-sum"><strong>+<span data-count="{{ w.total_in }}">{{ w.total_in }}</span></strong><small>units received</small><span class="sep"></span><strong class="muted-strong">−<span data-count="{{ w.total_out }}">{{ w.total_out }}</span></strong><small>released</small></div>
+        {% set ins = smooth_path(w.days|map(attribute='IN')|list, 600, 170, 16, 4, w.max) %}
+        {% set peak = w.days|map(attribute='IN')|list %}
+        {% set peak_i = peak.index(peak|max) %}
+        <div class="area-chart">
+          <div class="y-axis">{% for g in [1, 0.75, 0.5, 0.25, 0] %}<span>{{ (w.max * g)|round|int }}</span>{% endfor %}</div>
+          <div class="plot">
+            <svg viewBox="0 0 600 170" preserveAspectRatio="none">
+              <defs><linearGradient id="gIn" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d4f75a" stop-opacity=".55"/><stop offset="1" stop-color="#d4f75a" stop-opacity="0"/></linearGradient></defs>
+              <path class="area-fill" d="{{ ins.area }}" fill="url(#gIn)"/>
+              <path class="area-line line-in" d="{{ ins.line }}" pathLength="1"/>
+            </svg>
+            <div class="area-cols">
+              {% for d in w.days %}
+              {% set p = ins.points[loop.index0] %}
+              <div class="area-col {{ 'peak' if loop.index0 == peak_i }}">
+                <span class="dot" style="top: {{ p[1] }}px"></span>
+                <div class="tip" style="top: {{ (p[1] + 16) if p[1] < 70 else (p[1] - 58) }}px"><small>{{ d.date }}</small><b>+{{ d.IN }} in · −{{ d.OUT }} out</b></div>
+                <span class="area-label">{{ d.label }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="row-3">
+      {# ---------- Stock level ---------- #}
+      <section class="card reveal">
+        <div class="card-head"><h2>Stock Level</h2><a class="ghost-select" href="{{ url_for('inventory.product_list', sort='qty_desc') }}">Top 5 {{ icon('chevron', 12) }}</a></div>
+        <div class="level-head">
+          <div><small>Total Stock</small><strong><span data-count="{{ stats.level_left }}">{{ stats.level_left }}</span><em>/{{ stats.level_of }}</em></strong></div>
+          <div class="level-status"><small>Stock Status</small>
+          {% if stats.out_of_stock %}<span class="tag tag-red">Needs attention</span>{% elif stats.low_only %}<span class="tag tag-amber">Restock soon</span>{% else %}<span class="tag tag-dark">Sufficient</span>{% endif %}</div>
+        </div>
+        <ul class="levels">
+          {% for r in stats.stock_level %}
+          <li>
+            <div class="level-label"><a href="{{ url_for('inventory.product_detail', product_id=r.product.id) }}">{{ r.product.name }}</a><span>{{ r.left }} of {{ r.of }} remaining</span></div>
+            <div class="progress"><span style="width: {{ [r.left * 100 / (r.of or 1), 2]|max }}%; --d: {{ loop.index0 * 90 }}ms"></span></div>
+          </li>
+          {% else %}
+          <li class="muted">No products yet.</li>
           {% endfor %}
         </ul>
-      </div>
-    </div>
-    {% else %}
-    <div class="empty small"><span class="empty-icon">{{ icon('pie', 22) }}</span><p>Add products with stock to see this chart.</p></div>
-    {% endif %}
-  </section>
+      </section>
 
-  {# ---- Area chart: stock movement, last 7 days ---- #}
-  <section class="card reveal">
-    {% set w = stats.week %}
-    <div class="card-head">
-      <h2>Stock movement</h2>
-      <div class="chart-key"><span><i class="k-in"></i>In</span><span><i class="k-out"></i>Out</span><span class="muted small">Last 7 days</span></div>
+      {# ---------- Upcoming restock ---------- #}
+      <section class="card reveal">
+        <div class="card-head"><h2>Upcoming Restock</h2><a class="link" href="{{ url_for('inventory.product_list', sort='qty_asc') }}">View All ({{ stats.restock|length }})</a></div>
+        {% if stats.restock %}
+        <table class="restock-table">
+          {% for r in stats.restock[:5] %}
+          <tr>
+            <td>{{ avatar(r.product.name) }}</td>
+            <td class="rs-name"><a href="{{ url_for('inventory.product_detail', product_id=r.product.id) }}">{{ r.product.name }}</a><small>{{ r.product.quantity }} left · {{ r.product.category }}</small></td>
+            <td class="num"><b>{{ r.suggested }} Pcs</b></td>
+            <td class="num muted rs-date">{{ r.last_received|local('%b %d, %Y') if r.last_received else 'Never received' }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+        <p class="hint">Suggested order brings each item up to {{ stats.threshold * 4 }} units. Date shows the last delivery.</p>
+        {% else %}
+        <div class="empty small"><span class="empty-icon ok">{{ icon('check', 22) }}</span><p>Nothing to restock.</p></div>
+        {% endif %}
+      </section>
     </div>
-    <div class="movement-sum">
-      <div><small>Received</small><strong class="txt-ink">+<span data-count="{{ w.total_in }}">{{ w.total_in }}</span></strong></div>
-      <div><small>Released</small><strong class="muted-strong">−<span data-count="{{ w.total_out }}">{{ w.total_out }}</span></strong></div>
-    </div>
-    {% set ins = smooth_path(w.days|map(attribute='IN')|list, 600, 190, 24, 6, w.max) %}
-    {% set outs = smooth_path(w.days|map(attribute='OUT')|list, 600, 190, 24, 6, w.max) %}
-    <div class="area-chart">
-      <svg viewBox="0 0 600 190" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="gIn" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#a3c49b" stop-opacity=".45"/><stop offset="1" stop-color="#a3c49b" stop-opacity="0"/></linearGradient>
-        </defs>
-        {% for g in [0.25, 0.5, 0.75] %}<line class="grid-line" x1="0" x2="600" y1="{{ 24 + (190 - 30) * g }}" y2="{{ 24 + (190 - 30) * g }}"/>{% endfor %}
-        <path class="area-fill" d="{{ ins.area }}" fill="url(#gIn)"/>
-        <path class="area-line line-in" d="{{ ins.line }}" pathLength="1"/>
-        <path class="area-line line-out" d="{{ outs.line }}" pathLength="1"/>
-      </svg>
-      <div class="area-cols">
-        {% for d in w.days %}
-        {% set p = ins.points[loop.index0] %}
-        <div class="area-col">
-          <span class="dot" style="top: {{ p[1] }}px"></span>
-          <div class="tip"><small>{{ d.date }}</small><b>+{{ d.IN }} in</b><b class="muted-strong">−{{ d.OUT }} out</b></div>
-          <span class="area-label">{{ d.label }}</span>
-        </div>
+
+    {# ---------- Product table ---------- #}
+    {% set table_title = 'Product' %}{% set anchor = '#products' %}{% set limit = 8 %}
+    {% include "partials/product_table.html" %}
+  </div>
+
+  <aside class="dash-side">
+    {# ---------- Sales by category (sparklines) ---------- #}
+    <section class="card reveal">
+      <div class="card-head"><h2>Sales by Category</h2><span class="kpi-more">{{ icon('dots', 16) }}</span></div>
+      {% if stats.sales_by_category %}
+      <ul class="spark-list">
+        {% for r in stats.sales_by_category %}
+        {% set sp = smooth_path(r.series, 120, 46, 6, 4) %}
+        <li>
+          <div>
+            <small>{{ r.name }}</small>
+            <strong>{{ '%.0f'|format(r.share) }}%</strong>
+            <em>Last week: {{ '%.0f'|format(r.prev_share) }}%</em>
+          </div>
+          <svg class="spark {{ 'up' if r.up else 'down' }}" viewBox="0 0 120 46" preserveAspectRatio="none" style="--d: {{ loop.index0 * 120 }}ms">
+            <defs><linearGradient id="sp{{ loop.index }}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{{ '#c6f24e' if r.up else '#ef6b62' }}" stop-opacity=".45"/><stop offset="1" stop-color="{{ '#c6f24e' if r.up else '#ef6b62' }}" stop-opacity="0"/></linearGradient></defs>
+            <path d="{{ sp.area }}" fill="url(#sp{{ loop.index }})" class="spark-fill"/>
+            <path d="{{ sp.line }}" class="spark-line" pathLength="1"/>
+          </svg>
+        </li>
         {% endfor %}
-      </div>
-    </div>
-  </section>
-</div>
-
-<div class="grid-b">
-  {# ---- Stock level bars ---- #}
-  <section class="card reveal">
-    <div class="card-head"><h2>Stock level</h2><a class="link" href="{{ url_for('inventory.product_list', sort='qty_desc') }}">View all</a></div>
-    <div class="level-head">
-      <div><small>Units on hand</small><strong data-count="{{ stats.total_units }}">{{ stats.total_units }}</strong></div>
-      {% if stats.out_of_stock %}<span class="tag tag-red">Needs attention</span>{% elif stats.low_only %}<span class="tag tag-amber">Restock soon</span>{% else %}<span class="tag tag-dark">Sufficient</span>{% endif %}
-    </div>
-    {% set top = (stats.top_stock[0].quantity if stats.top_stock else 0) or 1 %}
-    <ul class="levels">
-      {% for p in stats.top_stock %}
-      <li>
-        <div class="level-label"><a href="{{ url_for('inventory.product_detail', product_id=p.id) }}">{{ p.name }}</a><span>{{ p.quantity }} units</span></div>
-        <div class="progress"><span style="width: {{ [p.quantity * 100 / top, 2]|max }}%; --d: {{ loop.index0 * 90 }}ms"></span></div>
-      </li>
+      </ul>
       {% else %}
-      <li class="muted">No products yet.</li>
-      {% endfor %}
-    </ul>
-  </section>
+      <div class="empty small"><span class="empty-icon">{{ icon('chart', 22) }}</span><p>No sales recorded this week.</p></div>
+      {% endif %}
+    </section>
 
-  {# ---- Restock list ---- #}
-  <section class="card reveal">
-    <div class="card-head"><h2>Needs restock</h2><a class="link" href="{{ url_for('inventory.product_list', sort='qty_asc') }}">View all ({{ stats.low_stock|length }})</a></div>
-    {% if stats.low_stock %}
-    <ul class="restock">
-      {% for p in stats.low_stock[:5] %}
-      <li>
-        {{ avatar(p.name) }}
-        <div class="restock-name"><a href="{{ url_for('inventory.product_detail', product_id=p.id) }}">{{ p.name }}</a><small>{{ p.sku }} · {{ p.category }}</small></div>
-        <b>{{ p.quantity }} pcs</b>
-        {{ status(p.quantity, stats.threshold) }}
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <div class="empty small"><span class="empty-icon ok">{{ icon('check', 22) }}</span><p>Everything is well stocked.</p></div>
-    {% endif %}
-  </section>
-
-  {# ---- Recent activity ---- #}
-  <section class="card reveal">
-    <div class="card-head"><h2>Recent activity</h2></div>
-    {% if stats.recent %}
-    <ul class="feed">
-      {% for t in stats.recent %}
-      <li>
-        <span class="feed-dot {{ 'in' if t.kind == 'IN' else 'out' }}">{{ icon('in' if t.kind == 'IN' else 'out', 13) }}</span>
-        <div>
-          <p><b>{{ t.quantity }} pcs</b> {{ 'received for' if t.kind == 'IN' else 'released from' }} <a href="{{ url_for('inventory.product_detail', product_id=t.product.id) }}">{{ t.product.name }}</a>{% if t.note %}<span class="muted"> — {{ t.note }}</span>{% endif %}</p>
-          <small>{{ t.created_at|local('%b %d · %I:%M %p') }}</small>
-        </div>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <div class="empty small"><span class="empty-icon">{{ icon('clock', 22) }}</span><p>No stock movements yet.</p></div>
-    {% endif %}
-  </section>
+    {# ---------- Recent activity ---------- #}
+    <section class="card reveal">
+      <div class="card-head"><h2>Recent Activity</h2><span class="kpi-more">{{ icon('dots', 16) }}</span></div>
+      {% if stats.recent %}
+      {% set ns = namespace(day='') %}
+      <ul class="feed">
+        {% for t in stats.recent %}
+        {% set day = t.created_at|local('%Y-%m-%d') %}
+        {% if day != ns.day %}{% set ns.day = day %}<li class="feed-day">{{ t.created_at|dayname }}</li>{% endif %}
+        <li>
+          {{ avatar(t.product.name) }}
+          <div>
+            <p><b>{{ t.quantity }} pcs</b> {{ 'received for' if t.kind == 'IN' else 'released from' }} <a href="{{ url_for('inventory.product_detail', product_id=t.product.id) }}">{{ t.product.name }}</a>{% if t.note %}, {{ t.note|lower }}{% endif %}.</p>
+            <small>{{ t.created_at|local('%I:%M %p') }}</small>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty small"><span class="empty-icon">{{ icon('clock', 22) }}</span><p>No stock movements yet.</p></div>
+      {% endif %}
+    </section>
+  </aside>
 </div>
 {% endblock %}

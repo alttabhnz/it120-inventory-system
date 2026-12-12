@@ -37,12 +37,24 @@ def create_app(config: Config | None = None) -> Flask:
     app.config["SECRET_KEY"] = config.SECRET_KEY
     tz = ZoneInfo(config.TIMEZONE)
     app.extensions["tz"] = tz
+    app.extensions["config"] = config
     app.jinja_env.globals["smooth_path"] = smooth_path
 
     @app.template_filter("local")
     def local_time(dt, fmt="%b %d, %Y %H:%M"):
         """Times are stored in UTC; show them in the local time zone."""
         return dt.astimezone(tz).strftime(fmt)
+
+    @app.template_filter("dayname")
+    def dayname(dt):
+        """Today / Yesterday / a date, in the local time zone."""
+        from datetime import datetime, timedelta
+        d, today = dt.astimezone(tz).date(), datetime.now(tz).date()
+        if d == today:
+            return "Today"
+        if d == today - timedelta(days=1):
+            return "Yesterday"
+        return d.strftime("%B %d")
 
     @app.template_filter("charsum")
     def charsum(text):
@@ -73,6 +85,14 @@ def create_app(config: Config | None = None) -> Flask:
     @app.get("/health")
     def health():
         return {"status": "ok"}
+
+    @app.context_processor
+    def inject_alerts():
+        """Low-stock products for the notification bell on every page."""
+        try:
+            return {"alerts": get_service().alerts()}
+        except Exception:  # never break a page because of the bell
+            return {"alerts": []}
 
     from .routes import bp
     app.register_blueprint(bp)

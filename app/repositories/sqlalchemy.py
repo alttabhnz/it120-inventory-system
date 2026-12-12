@@ -23,6 +23,9 @@ class SqlAlchemyProductRepository(ProductRepository):
         "qty_asc": (Product.quantity, Product.name),
         "qty_desc": (Product.quantity.desc(), Product.name),
         "price_desc": (Product.price.desc(), Product.name),
+        "price_asc": (Product.price, Product.name),
+        "sku": (Product.sku,),
+        "name_desc": (Product.name.desc(),),
         "newest": (Product.created_at.desc(),),
     }
 
