@@ -36,7 +36,7 @@ WEB BROWSER  --http://localhost:8000-->  web container (Flask + Gunicorn, port 8
 ## Project structure
 
 ```
-inventory-app/
+it120-inventory-system/
 ├── app/
 │   ├── __init__.py          # app factory: wires config, DB, repositories, routes
 │   ├── config.py            # settings from environment variables
@@ -74,8 +74,8 @@ docker compose version
 
 ```bash
 # 1. Get the code
-git clone <your-repo-url>
-cd inventory-app
+git clone https://github.com/alttabhnz/it120-inventory-system.git
+cd it120-inventory-system
 
 # 2. Create your environment file, then edit the passwords in it
 cp .env.example .env          # Windows PowerShell: copy .env.example .env
