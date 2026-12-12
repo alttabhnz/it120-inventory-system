@@ -61,7 +61,9 @@ The service never imports SQLAlchemy, and the controller never sees SQL.
 ```python
 class ProductRepository(ABC):
     @abstractmethod
-    def list(self, search: str = "") -> list[Product]: ...
+    def list(self, search: str = "", category: str = "", sort: str = "name") -> list[Product]: ...
+    @abstractmethod
+    def categories(self) -> list[str]: ...
     @abstractmethod
     def get(self, product_id: int) -> Optional[Product]: ...
     @abstractmethod
@@ -145,6 +147,7 @@ classDiagram
     class ProductRepository {
         <<interface>>
         list()
+        categories()
         get()
         add()
         update()
@@ -156,6 +159,7 @@ classDiagram
         add()
         for_product()
         recent()
+        since()
     }
     class SqlAlchemyProductRepository
     class SqlAlchemyTransactionRepository
@@ -187,7 +191,7 @@ classDiagram
 **Benefits**
 
 - **Organization:** each layer has one job. SQL lives in one folder, rules in one file, HTML in templates.
-- **Maintainability:** changing a query (for example, adding search by category) touches one repository method only.
+- **Maintainability:** changing a query touches one repository method only. Example from this project: product sorting, the category filter and the 7-day movement chart were added by giving the repositories `list(category, sort)`, `categories()` and `since()`. No controller or template wrote any SQL.
 - **Testability:** business rules are tested in under a second with in-memory repositories, no database needed.
 - **Flexibility:** moving to another database, or adding a cache, means writing a new repository class; the service and controllers stay the same.
 - **Reusability:** the same `InventoryService` could serve a future REST API or mobile app.

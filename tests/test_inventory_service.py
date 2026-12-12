@@ -57,3 +57,20 @@ def test_dashboard_low_stock(svc):
     d = svc.dashboard()
     assert d["total_products"] == 2 and d["total_units"] == 51
     assert [p.name for p in d["low_stock"]] == ["Low"]
+
+
+def test_filter_and_sort(svc):
+    svc.create_product({"sku": "A", "name": "Apple", "category": "Food", "quantity": 9})
+    svc.create_product({"sku": "B", "name": "Bolt", "category": "Hardware", "quantity": 2})
+    svc.create_product({"sku": "C", "name": "Cherry", "category": "Food", "quantity": 4})
+    assert [p.name for p in svc.list_products(category="Food")] == ["Apple", "Cherry"]
+    assert [p.name for p in svc.list_products(sort="qty_asc")] == ["Bolt", "Cherry", "Apple"]
+    assert svc.categories() == ["Food", "Hardware"]
+
+
+def test_weekly_movement_and_category_share(svc):
+    p = svc.create_product({"sku": "A", "name": "Apple", "category": "Food", "price": "10", "quantity": 8})
+    svc.stock_out(p.id, 3)
+    d = svc.dashboard()
+    assert d["week"]["total_in"] == 8 and d["week"]["total_out"] == 3
+    assert d["categories"][0]["name"] == "Food" and round(d["categories"][0]["pct"]) == 100

@@ -8,6 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError
 from sqlalchemy.orm import scoped_session, sessionmaker
 
+from .charts import smooth_path
 from .config import Config
 from .models import Base
 from .repositories import SqlAlchemyProductRepository, SqlAlchemyTransactionRepository
@@ -35,6 +36,8 @@ def create_app(config: Config | None = None) -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = config.SECRET_KEY
     tz = ZoneInfo(config.TIMEZONE)
+    app.extensions["tz"] = tz
+    app.jinja_env.globals["smooth_path"] = smooth_path
 
     @app.template_filter("local")
     def local_time(dt, fmt="%b %d, %Y %H:%M"):

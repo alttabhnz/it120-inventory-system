@@ -7,7 +7,7 @@
 <a class="btn btn-ghost" href="{{ url_for('inventory.product_detail', product_id=product.id) if product else url_for('inventory.product_list') }}">{{ icon('arrow-left', 16) }}<span>Back</span></a>
 {% endblock %}
 {% block content %}
-<section class="card form-card">
+<section class="card form-card reveal">
   <form method="post" class="form">
     <div class="field-row">
       <label class="field">
@@ -39,7 +39,7 @@
     </div>
     <div class="form-actions">
       <a class="btn btn-ghost" href="{{ url_for('inventory.product_detail', product_id=product.id) if product else url_for('inventory.product_list') }}">Cancel</a>
-      <button class="btn btn-primary">{{ icon('check', 16) }} {{ 'Save changes' if product else 'Add product' }}</button>
+      <button class="btn btn-dark">{{ icon('check', 16) }} {{ 'Save changes' if product else 'Add product' }}</button>
     </div>
   </form>
 </section>

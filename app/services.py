@@ -4,6 +4,7 @@ The service receives repositories through its constructor (dependency
 injection) and only uses their abstract interface. It has no idea whether
 the data lives in PostgreSQL or in memory.
 """
+from datetime import datetime, timedelta, timezone, tzinfo
 from decimal import Decimal, InvalidOperation
 
 from .models import Product, StockTransaction
@@ -22,8 +23,16 @@ class InventoryService:
         self.low_stock_threshold = low_stock_threshold
 
     # ---- Products (CRUD) -------------------------------------------------
-    def list_products(self, search: str = "") -> list[Product]:
-        return self.products.list(search.strip())
+    SORT_OPTIONS = {"name": "Name (A–Z)", "qty_asc": "Lowest stock", "qty_desc": "Highest stock",
+                     "price_desc": "Highest price", "newest": "Newest"}
+
+    def list_products(self, search: str = "", category: str = "", sort: str = "name") -> list[Product]:
+        if sort not in self.SORT_OPTIONS:
+            sort = "name"
+        return self.products.list(search.strip(), category.strip(), sort)
+
+    def categories(self) -> list[str]:
+        return self.products.categories()
 
     def get_product(self, product_id: int) -> Product:
         product = self.products.get(product_id)
@@ -81,28 +90,56 @@ class InventoryService:
         return self.transactions.for_product(product_id)
 
     # ---- Dashboard -------------------------------------------------------
-    def dashboard(self) -> dict:
+    def dashboard(self, tz: tzinfo = timezone.utc) -> dict:
         items = self.products.list()
-        by_category: dict[str, dict] = {}
-        for p in items:
-            c = by_category.setdefault(p.category or "General", {"units": 0, "products": 0})
-            c["units"] += p.quantity
-            c["products"] += 1
-        max_units = max((c["units"] for c in by_category.values()), default=0) or 1
-        categories = sorted(
-            ({"name": k, **v, "pct": round(v["units"] * 100 / max_units)}
-             for k, v in by_category.items()),
-            key=lambda c: c["units"], reverse=True)
+        low = self.products.low_stock(self.low_stock_threshold)
+        out = sum(1 for p in items if p.quantity == 0)
+        value = sum(((p.price or 0) * p.quantity for p in items), Decimal("0"))
         return {
-            "categories": categories,
-            "out_of_stock": sum(1 for p in items if p.quantity == 0),
             "total_products": len(items),
             "total_units": sum(p.quantity for p in items),
-            "stock_value": sum((p.price or 0) * p.quantity for p in items),
-            "low_stock": self.products.low_stock(self.low_stock_threshold),
-            "recent": self.transactions.recent(8),
+            "stock_value": value,
+            "in_stock": len(items) - len(low),
+            "low_stock": low,
+            "low_only": len(low) - out,
+            "out_of_stock": out,
             "threshold": self.low_stock_threshold,
+            "recent": self.transactions.recent(6),
+            "categories": self._value_by_category(items, value),
+            "week": self._weekly_movement(tz),
+            "top_stock": sorted(items, key=lambda p: p.quantity, reverse=True)[:5],
         }
+
+    @staticmethod
+    def _value_by_category(items, total_value) -> list[dict]:
+        """Stock value per category, as shares of the total (for the donut chart)."""
+        totals: dict[str, dict] = {}
+        for p in items:
+            c = totals.setdefault(p.category or "General", {"value": Decimal("0"), "units": 0})
+            c["value"] += (p.price or 0) * p.quantity
+            c["units"] += p.quantity
+        rows = sorted(({"name": k, **v} for k, v in totals.items()),
+                      key=lambda c: c["value"], reverse=True)
+        offset = 0.0
+        for r in rows:
+            r["pct"] = float(r["value"] * 100 / total_value) if total_value else 0.0
+            r["offset"] = offset
+            offset += r["pct"]
+        return rows
+
+    def _weekly_movement(self, tz: tzinfo) -> dict:
+        """Units received (IN) and released (OUT) per day for the last 7 days."""
+        today = datetime.now(tz).date()
+        days = [today - timedelta(days=i) for i in range(6, -1, -1)]
+        start = datetime.combine(days[0], datetime.min.time(), tz)
+        series = {d: {"IN": 0, "OUT": 0} for d in days}
+        for t in self.transactions.since(start):
+            d = t.created_at.astimezone(tz).date()
+            if d in series:
+                series[d][t.kind] += t.quantity
+        rows = [{"label": d.strftime("%a"), "date": d.strftime("%b %d"), **series[d]} for d in days]
+        return {"days": rows, "max": max([r["IN"] for r in rows] + [r["OUT"] for r in rows] + [1]),
+                "total_in": sum(r["IN"] for r in rows), "total_out": sum(r["OUT"] for r in rows)}
 
     # ---- Helpers ---------------------------------------------------------
     def _validate(self, data: dict) -> dict:

@@ -89,6 +89,13 @@ docker compose ps
 
 Open **http://localhost:8000** in your browser.
 
+Optional: load sample products and a week of stock movements so the dashboard
+charts have data for your demo (only works on an empty database):
+
+```bash
+docker compose exec web python -m app.seed
+```
+
 Stop everything with `docker compose down`. Your data stays in the
 `inventory_data` volume. To also delete the data: `docker compose down -v`.
 

@@ -1,38 +1,50 @@
 {% extends "base.html" %}
 {% from "partials/ui.html" import icon, status, avatar %}
 {% block title %}Products{% endblock %}
-{% block eyebrow %}Catalog{% endblock %}
+{% block eyebrow %}Inventory / Catalog{% endblock %}
 {% block heading %}Products{% endblock %}
 {% block content %}
-<section class="card table-card">
-  <div class="card-head">
+<section class="card table-card reveal">
+  <div class="card-head table-head">
     <h2>{% if q %}Results for “{{ q }}”{% else %}All products{% endif %} <span class="count">{{ products|length }}</span></h2>
-    {% if q %}<a class="link" href="{{ url_for('inventory.product_list') }}">Clear search</a>{% endif %}
+    <form class="toolbar" method="get" data-autosubmit>
+      <div class="field-inline search-sm">{{ icon('search', 15) }}<input name="q" value="{{ q }}" placeholder="Search…"></div>
+      <label class="select">{{ icon('filter', 15) }}
+        <select name="category" aria-label="Category">
+          <option value="">All categories</option>
+          {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="select">{{ icon('sort', 15) }}
+        <select name="sort" aria-label="Sort by">
+          {% for k, label in sort_options.items() %}<option value="{{ k }}" {{ 'selected' if k == sort }}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      {% if q or category or sort != 'name' %}<a class="link" href="{{ url_for('inventory.product_list') }}">Reset</a>{% endif %}
+    </form>
   </div>
   {% if products %}
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>Product</th><th>Category</th><th class="num">Price</th><th>Stock</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th class="idx">#</th><th>Product</th><th>SKU</th><th>Category</th><th class="num">Price</th><th>Stock</th><th>Status</th><th class="num">Action</th></tr></thead>
     <tbody>
     {% for p in products %}
-    <tr>
-      <td>
-        <div class="prod">
-          {{ avatar(p.name) }}
-          <div><a href="{{ url_for('inventory.product_detail', product_id=p.id) }}">{{ p.name }}</a><code>{{ p.sku }}</code></div>
-        </div>
-      </td>
-      <td><span class="chip">{{ icon('tag', 12) }}{{ p.category }}</span></td>
+    <tr class="row-in" style="--d: {{ [loop.index0, 12]|min * 40 }}ms">
+      <td class="idx">{{ loop.index }}</td>
+      <td><div class="prod">{{ avatar(p.name) }}<a href="{{ url_for('inventory.product_detail', product_id=p.id) }}">{{ p.name }}</a></div></td>
+      <td><code>{{ p.sku }}</code></td>
+      <td><span class="chip">{{ p.category }}</span></td>
       <td class="num">₱{{ "{:,.2f}".format(p.price) }}</td>
       <td>
         <div class="stock-cell">
           <strong>{{ p.quantity }}</strong>
-          <div class="meter"><span class="{{ 'm-red' if p.quantity == 0 else 'm-amber' if p.quantity <= threshold else 'm-green' }}" style="width: {{ [[p.quantity * 100 // (threshold * 4), 100]|min, 3]|max }}%"></span></div>
+          <div class="meter"><span class="{{ 'm-red' if p.quantity == 0 else 'm-amber' if p.quantity <= threshold else 'm-lime' }}" style="width: {{ [[p.quantity * 100 // (threshold * 4), 100]|min, 4]|max }}%"></span></div>
         </div>
       </td>
       <td>{{ status(p.quantity, threshold) }}</td>
-      <td class="row-actions">
-        <a class="icon-btn" href="{{ url_for('inventory.product_edit', product_id=p.id) }}" title="Edit">{{ icon('edit', 16) }}</a>
+      <td class="num row-actions">
+        <a class="icon-btn" href="{{ url_for('inventory.product_detail', product_id=p.id) }}" title="Open">{{ icon('chart', 15) }}</a>
+        <a class="icon-btn" href="{{ url_for('inventory.product_edit', product_id=p.id) }}" title="Edit">{{ icon('edit', 15) }}</a>
       </td>
     </tr>
     {% endfor %}
@@ -42,9 +54,9 @@
   {% else %}
   <div class="empty">
     <span class="empty-icon">{{ icon('box', 28) }}</span>
-    <h3>{{ 'No matching products' if q else 'No products yet' }}</h3>
-    <p>{{ 'Try another name, SKU or category.' if q else 'Add your first product to start tracking stock.' }}</p>
-    <a class="btn btn-primary" href="{{ url_for('inventory.product_create') }}">{{ icon('plus', 16) }} Add product</a>
+    <h3>{{ 'No matching products' if (q or category) else 'No products yet' }}</h3>
+    <p>{{ 'Try another search or category.' if (q or category) else 'Add your first product to start tracking stock.' }}</p>
+    <a class="btn btn-dark" href="{{ url_for('inventory.product_create') }}"><span class="btn-icon">{{ icon('plus', 15) }}</span> Add product</a>
   </div>
   {% endif %}
 </section>

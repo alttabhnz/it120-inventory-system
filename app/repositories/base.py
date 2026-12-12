@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from datetime import datetime
 from typing import Optional
 
 from ..models import Product, StockTransaction
@@ -9,7 +10,11 @@ from ..models import Product, StockTransaction
 
 class ProductRepository(ABC):
     @abstractmethod
-    def list(self, search: str = "") -> list[Product]: ...
+    def list(self, search: str = "", category: str = "", sort: str = "name") -> list[Product]:
+        """sort: name | qty_asc | qty_desc | price_desc | newest"""
+
+    @abstractmethod
+    def categories(self) -> list[str]: ...
 
     @abstractmethod
     def get(self, product_id: int) -> Optional[Product]: ...
@@ -39,3 +44,6 @@ class TransactionRepository(ABC):
 
     @abstractmethod
     def recent(self, limit: int = 10) -> list[StockTransaction]: ...
+
+    @abstractmethod
+    def since(self, start: datetime) -> list[StockTransaction]: ...

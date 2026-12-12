@@ -18,12 +18,25 @@ class InMemoryProductRepository(ProductRepository):
         self._items: dict[int, Product] = {}
         self._next_id = 1
 
-    def list(self, search: str = "") -> list[Product]:
+    def list(self, search: str = "", category: str = "", sort: str = "name") -> list[Product]:
         s = search.lower()
         items = [p for p in self._items.values()
-                 if not s or s in p.name.lower() or s in p.sku.lower()
-                 or s in (p.category or "").lower()]
-        return sorted(items, key=lambda p: p.name)
+                 if (not category or p.category == category)
+                 and (not s or s in p.name.lower() or s in p.sku.lower()
+                      or s in (p.category or "").lower())]
+        items.sort(key=lambda p: p.name)
+        if sort == "qty_asc":
+            items.sort(key=lambda p: p.quantity)
+        elif sort == "qty_desc":
+            items.sort(key=lambda p: p.quantity, reverse=True)
+        elif sort == "price_desc":
+            items.sort(key=lambda p: p.price, reverse=True)
+        elif sort == "newest":
+            items.sort(key=lambda p: p.id, reverse=True)
+        return items
+
+    def categories(self) -> list[str]:
+        return sorted({p.category for p in self._items.values()})
 
     def get(self, product_id: int) -> Optional[Product]:
         return self._items.get(product_id)
@@ -64,3 +77,6 @@ class InMemoryTransactionRepository(TransactionRepository):
 
     def recent(self, limit: int = 10) -> list[StockTransaction]:
         return [*reversed(self._items)][:limit]
+
+    def since(self, start: datetime) -> list[StockTransaction]:
+        return [t for t in self._items if t.created_at >= start]

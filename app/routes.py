@@ -22,13 +22,20 @@ def not_found(err):
 
 @bp.get("/")
 def dashboard():
-    return render_template("dashboard.html", stats=service().dashboard())
+    return render_template("dashboard.html",
+                           stats=service().dashboard(current_app.extensions["tz"]))
 
 
 @bp.get("/products")
 def product_list():
     q = request.args.get("q", "")
-    return render_template("products/list.html", products=service().list_products(q), q=q,
+    category = request.args.get("category", "")
+    sort = request.args.get("sort", "name")
+    return render_template("products/list.html",
+                           products=service().list_products(q, category, sort),
+                           q=q, category=category, sort=sort,
+                           categories=service().categories(),
+                           sort_options=InventoryService.SORT_OPTIONS,
                            threshold=service().low_stock_threshold)
 
 

@@ -10,7 +10,7 @@
 </form>
 {% endblock %}
 {% block content %}
-<div class="hero card">
+<div class="hero card reveal">
   {{ avatar(product.name) }}
   <div class="hero-main">
     <div class="hero-tags">{{ status(product.quantity, threshold) }}<span class="chip">{{ icon('tag', 12) }}{{ product.category }}</span><code>{{ product.sku }}</code></div>
@@ -24,7 +24,7 @@
 </div>
 
 <div class="grid-detail">
-  <section class="card">
+  <section class="card reveal">
     <div class="card-head"><h2>Record stock movement</h2></div>
     <form method="post" action="{{ url_for('inventory.product_stock', product_id=product.id) }}" class="form">
       <div class="segmented">
@@ -33,11 +33,11 @@
       </div>
       <label class="field"><span>Quantity</span><input name="quantity" type="number" min="1" required placeholder="0"></label>
       <label class="field"><span>Note <em>(optional)</em></span><input name="note" maxlength="200" placeholder="e.g. Delivery from supplier"></label>
-      <button class="btn btn-primary btn-block">{{ icon('check', 16) }} Record movement</button>
+      <button class="btn btn-lime btn-block">{{ icon('check', 16) }} Record movement</button>
     </form>
   </section>
 
-  <section class="card">
+  <section class="card reveal">
     <div class="card-head"><h2>History</h2><span class="count">{{ history|length }}</span></div>
     {% if history %}
     <ul class="timeline">
