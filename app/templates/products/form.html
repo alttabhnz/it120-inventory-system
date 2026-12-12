@@ -1,15 +1,46 @@
-{% extends "base.html" %}{% block title %}{{ 'Edit' if product else 'New' }} product{% endblock %}
+{% extends "base.html" %}
+{% from "partials/ui.html" import icon %}
+{% block title %}{{ 'Edit' if product else 'New' }} product{% endblock %}
+{% block eyebrow %}{{ 'Edit product' if product else 'Catalog' }}{% endblock %}
+{% block heading %}{{ product.name if product else 'Add a product' }}{% endblock %}
+{% block actions %}
+<a class="btn btn-ghost" href="{{ url_for('inventory.product_detail', product_id=product.id) if product else url_for('inventory.product_list') }}">{{ icon('arrow-left', 16) }}<span>Back</span></a>
+{% endblock %}
 {% block content %}
-<h1>{{ 'Edit ' ~ product.name if product else 'New product' }}</h1>
-<form method="post" class="form">
-  <label>SKU <input name="sku" required maxlength="40" value="{{ form.sku or (product.sku if product else '') }}"></label>
-  <label>Name <input name="name" required maxlength="120" value="{{ form.name or (product.name if product else '') }}"></label>
-  <label>Category <input name="category" maxlength="60" value="{{ form.category or (product.category if product else 'General') }}"></label>
-  <label>Price (₱) <input name="price" type="number" step="0.01" min="0" value="{{ form.price or (product.price if product else '0.00') }}"></label>
-  {% if not product %}
-  <label>Initial quantity <input name="quantity" type="number" min="0" value="{{ form.quantity or 0 }}"></label>
-  {% endif %}
-  <div class="row"><button class="btn">Save</button>
-    <a href="{{ url_for('inventory.product_detail', product_id=product.id) if product else url_for('inventory.product_list') }}">Cancel</a></div>
-</form>
+<section class="card form-card">
+  <form method="post" class="form">
+    <div class="field-row">
+      <label class="field">
+        <span>SKU</span>
+        <input name="sku" required maxlength="40" placeholder="e.g. PEN-001" value="{{ form.sku or (product.sku if product else '') }}">
+        <small>Unique product code. Saved in uppercase.</small>
+      </label>
+      <label class="field">
+        <span>Category</span>
+        <input name="category" maxlength="60" placeholder="e.g. Supplies" value="{{ form.category or (product.category if product else 'General') }}">
+      </label>
+    </div>
+    <label class="field">
+      <span>Product name</span>
+      <input name="name" required maxlength="120" placeholder="e.g. Ballpen (blue)" value="{{ form.name or (product.name if product else '') }}">
+    </label>
+    <div class="field-row">
+      <label class="field">
+        <span>Unit price</span>
+        <div class="input-prefix"><b>₱</b><input name="price" type="number" step="0.01" min="0" value="{{ form.price or (product.price if product else '0.00') }}"></div>
+      </label>
+      {% if not product %}
+      <label class="field">
+        <span>Initial quantity</span>
+        <input name="quantity" type="number" min="0" value="{{ form.quantity or 0 }}">
+        <small>Recorded as the first “stock in”.</small>
+      </label>
+      {% endif %}
+    </div>
+    <div class="form-actions">
+      <a class="btn btn-ghost" href="{{ url_for('inventory.product_detail', product_id=product.id) if product else url_for('inventory.product_list') }}">Cancel</a>
+      <button class="btn btn-primary">{{ icon('check', 16) }} {{ 'Save changes' if product else 'Add product' }}</button>
+    </div>
+  </form>
+</section>
 {% endblock %}

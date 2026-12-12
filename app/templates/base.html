@@ -1,26 +1,74 @@
+{% from "partials/ui.html" import icon %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Inventory{% endblock %} · StockRoom</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><path d='M16 7l8 4.5v9L16 25l-8-4.5v-9z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/></svg>">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="{{ url_for('inventory.dashboard') }}">StockRoom</a>
-    <nav>
-      <a href="{{ url_for('inventory.dashboard') }}">Dashboard</a>
-      <a href="{{ url_for('inventory.product_list') }}">Products</a>
-      <a class="btn" href="{{ url_for('inventory.product_create') }}">+ New product</a>
+{% set ep = request.endpoint or '' %}
+<div class="shell">
+  <aside class="sidebar">
+    <a class="logo" href="{{ url_for('inventory.dashboard') }}">
+      <span class="logo-mark">{{ icon('box', 20) }}</span>
+      <span>StockRoom</span>
+    </a>
+    <nav class="nav">
+      <span class="nav-label">Menu</span>
+      <a href="{{ url_for('inventory.dashboard') }}" class="{{ 'active' if ep == 'inventory.dashboard' }}">{{ icon('grid') }}<span>Dashboard</span></a>
+      <a href="{{ url_for('inventory.product_list') }}" class="{{ 'active' if ep in ['inventory.product_list','inventory.product_detail','inventory.product_edit'] }}">{{ icon('box') }}<span>Products</span></a>
+      <a href="{{ url_for('inventory.product_create') }}" class="{{ 'active' if ep == 'inventory.product_create' }}">{{ icon('plus') }}<span>Add product</span></a>
     </nav>
-  </header>
-  <main>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
-    {% endwith %}
-    {% block content %}{% endblock %}
-  </main>
-  <footer>Inventory Management System · Flask + PostgreSQL on Docker</footer>
+    <div class="sidebar-foot">
+      {{ icon('database', 16) }}
+      <div><strong>PostgreSQL</strong><small>Running in Docker</small></div>
+      <span class="dot-live"></span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">{% block eyebrow %}Inventory{% endblock %}</p>
+        <h1>{% block heading %}{% endblock %}</h1>
+      </div>
+      <div class="topbar-actions">
+        <form class="search" method="get" action="{{ url_for('inventory.product_list') }}">
+          {{ icon('search', 16) }}
+          <input name="q" value="{{ request.args.get('q', '') }}" placeholder="Search products…" aria-label="Search products">
+        </form>
+        {% block actions %}
+        <a class="btn btn-primary" href="{{ url_for('inventory.product_create') }}">{{ icon('plus', 16) }}<span>New product</span></a>
+        {% endblock %}
+      </div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="foot">Inventory Management System · Flask + PostgreSQL on Docker</footer>
+  </div>
+</div>
+
+<div class="toasts">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+    <div class="toast toast-{{ cat }}" role="status">
+      <span class="toast-icon">{{ icon('check' if cat == 'success' else 'alert', 16) }}</span>
+      <span>{{ msg }}</span>
+      <button type="button" class="toast-close" aria-label="Dismiss" onclick="this.parentElement.remove()">{{ icon('x', 14) }}</button>
+    </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+<script>
+  // Auto-hide success messages after 4 seconds; errors stay until closed.
+  document.querySelectorAll('.toast-success').forEach(t => setTimeout(() => {
+    t.classList.add('hide'); setTimeout(() => t.remove(), 300);
+  }, 4000));
+</script>
 </body>
 </html>

@@ -1,35 +1,60 @@
-{% extends "base.html" %}{% block title %}{{ product.name }}{% endblock %}
+{% extends "base.html" %}
+{% from "partials/ui.html" import icon, status, avatar %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block eyebrow %}<a href="{{ url_for('inventory.product_list') }}">Products</a> / {{ product.sku }}{% endblock %}
+{% block heading %}{{ product.name }}{% endblock %}
+{% block actions %}
+<a class="btn btn-ghost" href="{{ url_for('inventory.product_edit', product_id=product.id) }}">{{ icon('edit', 16) }}<span>Edit</span></a>
+<form method="post" action="{{ url_for('inventory.product_delete', product_id=product.id) }}" onsubmit="return confirm('Delete {{ product.name }} and its history?')">
+  <button class="btn btn-danger">{{ icon('trash', 16) }}<span>Delete</span></button>
+</form>
+{% endblock %}
 {% block content %}
-<h1>{{ product.name }} <code>{{ product.sku }}</code></h1>
-<p class="muted">{{ product.category }} · ₱{{ "{:,.2f}".format(product.price) }} each</p>
-<div class="cards">
-  <div class="card {% if product.quantity <= threshold %}warn{% endif %}"><span>In stock</span><strong>{{ product.quantity }}</strong></div>
-  <div class="card"><span>Value</span><strong>₱{{ "{:,.2f}".format(product.price * product.quantity) }}</strong></div>
+<div class="hero card">
+  {{ avatar(product.name) }}
+  <div class="hero-main">
+    <div class="hero-tags">{{ status(product.quantity, threshold) }}<span class="chip">{{ icon('tag', 12) }}{{ product.category }}</span><code>{{ product.sku }}</code></div>
+    <p class="muted">Added {{ product.created_at|local('%B %d, %Y') }}</p>
+  </div>
+  <div class="hero-stats">
+    <div><p>In stock</p><strong class="{{ 'txt-amber' if product.quantity <= threshold }}">{{ product.quantity }}</strong></div>
+    <div><p>Unit price</p><strong>₱{{ "{:,.2f}".format(product.price) }}</strong></div>
+    <div><p>Total value</p><strong>₱{{ "{:,.2f}".format(product.price * product.quantity) }}</strong></div>
+  </div>
 </div>
-<div class="grid2">
-  <section>
-    <h2>Record stock movement</h2>
+
+<div class="grid-detail">
+  <section class="card">
+    <div class="card-head"><h2>Record stock movement</h2></div>
     <form method="post" action="{{ url_for('inventory.product_stock', product_id=product.id) }}" class="form">
-      <label>Type <select name="kind"><option value="IN">Stock in (received)</option><option value="OUT">Stock out (sold/used)</option></select></label>
-      <label>Quantity <input name="quantity" type="number" min="1" required></label>
-      <label>Note <input name="note" maxlength="200" placeholder="optional"></label>
-      <button class="btn">Record</button>
+      <div class="segmented">
+        <label><input type="radio" name="kind" value="IN" checked><span>{{ icon('in', 16) }} Stock in</span></label>
+        <label><input type="radio" name="kind" value="OUT"><span>{{ icon('out', 16) }} Stock out</span></label>
+      </div>
+      <label class="field"><span>Quantity</span><input name="quantity" type="number" min="1" required placeholder="0"></label>
+      <label class="field"><span>Note <em>(optional)</em></span><input name="note" maxlength="200" placeholder="e.g. Delivery from supplier"></label>
+      <button class="btn btn-primary btn-block">{{ icon('check', 16) }} Record movement</button>
     </form>
-    <div class="row">
-      <a href="{{ url_for('inventory.product_edit', product_id=product.id) }}">Edit product</a>
-      <form method="post" action="{{ url_for('inventory.product_delete', product_id=product.id) }}" onsubmit="return confirm('Delete this product and its history?')">
-        <button class="danger">Delete</button></form>
-    </div>
   </section>
-  <section>
-    <h2>History</h2>
+
+  <section class="card">
+    <div class="card-head"><h2>History</h2><span class="count">{{ history|length }}</span></div>
     {% if history %}
-    <table><tr><th>When</th><th>Type</th><th class="num">Qty</th><th>Note</th></tr>
+    <ul class="timeline">
       {% for t in history %}
-      <tr><td>{{ t.created_at|local }}</td><td><span class="tag {{ t.kind|lower }}">{{ t.kind }}</span></td>
-        <td class="num">{{ t.quantity }}</td><td>{{ t.note }}</td></tr>
-      {% endfor %}</table>
-    {% else %}<p class="muted">No movements yet.</p>{% endif %}
+      <li class="{{ 'tl-in' if t.kind == 'IN' else 'tl-out' }}">
+        <span class="tl-dot">{{ icon('in' if t.kind == 'IN' else 'out', 14) }}</span>
+        <div class="tl-body">
+          <div><strong>{{ 'Stock in' if t.kind == 'IN' else 'Stock out' }}</strong>{% if t.note %}<span class="muted"> · {{ t.note }}</span>{% endif %}</div>
+          <small>{{ t.created_at|local }}</small>
+        </div>
+        <strong class="{{ 'txt-green' if t.kind == 'IN' else 'txt-red' }}">{{ '+' if t.kind == 'IN' else '−' }}{{ t.quantity }}</strong>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty small"><span class="empty-icon">{{ icon('clock', 22) }}</span><p>No movements yet.</p></div>
+    {% endif %}
   </section>
 </div>
 {% endblock %}

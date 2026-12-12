@@ -1,3 +1,12 @@
-{% extends "base.html" %}{% block title %}Not found{% endblock %}
-{% block content %}<h1>Not found</h1><p>{{ message }}</p>
-<a href="{{ url_for('inventory.product_list') }}">Back to products</a>{% endblock %}
+{% extends "base.html" %}
+{% from "partials/ui.html" import icon %}
+{% block title %}Not found{% endblock %}
+{% block heading %}Not found{% endblock %}
+{% block content %}
+<div class="card empty">
+  <span class="empty-icon">{{ icon('alert', 28) }}</span>
+  <h3>{{ message }}</h3>
+  <p>It may have been deleted.</p>
+  <a class="btn btn-ghost" href="{{ url_for('inventory.product_list') }}">{{ icon('arrow-left', 16) }} Back to products</a>
+</div>
+{% endblock %}

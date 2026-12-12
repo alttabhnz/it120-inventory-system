@@ -83,7 +83,19 @@ class InventoryService:
     # ---- Dashboard -------------------------------------------------------
     def dashboard(self) -> dict:
         items = self.products.list()
+        by_category: dict[str, dict] = {}
+        for p in items:
+            c = by_category.setdefault(p.category or "General", {"units": 0, "products": 0})
+            c["units"] += p.quantity
+            c["products"] += 1
+        max_units = max((c["units"] for c in by_category.values()), default=0) or 1
+        categories = sorted(
+            ({"name": k, **v, "pct": round(v["units"] * 100 / max_units)}
+             for k, v in by_category.items()),
+            key=lambda c: c["units"], reverse=True)
         return {
+            "categories": categories,
+            "out_of_stock": sum(1 for p in items if p.quantity == 0),
             "total_products": len(items),
             "total_units": sum(p.quantity for p in items),
             "stock_value": sum((p.price or 0) * p.quantity for p in items),

@@ -41,6 +41,11 @@ def create_app(config: Config | None = None) -> Flask:
         """Times are stored in UTC; show them in the local time zone."""
         return dt.astimezone(tz).strftime(fmt)
 
+    @app.template_filter("charsum")
+    def charsum(text):
+        """Stable number from a string, used to pick an avatar colour."""
+        return sum(map(ord, text or ""))
+
     engine = create_engine(config.database_url, pool_pre_ping=True)
     _wait_for_db(engine)
     Session = scoped_session(sessionmaker(bind=engine, expire_on_commit=False))

@@ -1,31 +1,85 @@
-{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% extends "base.html" %}
+{% from "partials/ui.html" import icon, avatar %}
+{% block title %}Dashboard{% endblock %}
+{% block eyebrow %}Overview{% endblock %}
+{% block heading %}Dashboard{% endblock %}
 {% block content %}
-<h1>Dashboard</h1>
-<div class="cards">
-  <div class="card"><span>Products</span><strong>{{ stats.total_products }}</strong></div>
-  <div class="card"><span>Units in stock</span><strong>{{ stats.total_units }}</strong></div>
-  <div class="card"><span>Stock value</span><strong>₱{{ "{:,.2f}".format(stats.stock_value) }}</strong></div>
-  <div class="card {% if stats.low_stock %}warn{% endif %}"><span>Low stock (≤ {{ stats.threshold }})</span><strong>{{ stats.low_stock|length }}</strong></div>
+<div class="kpis">
+  <div class="card kpi">
+    <span class="kpi-icon c-indigo">{{ icon('box') }}</span>
+    <div><p>Products</p><strong>{{ stats.total_products }}</strong><small>{{ stats.categories|length }} categories</small></div>
+  </div>
+  <div class="card kpi">
+    <span class="kpi-icon c-sky">{{ icon('layers') }}</span>
+    <div><p>Units in stock</p><strong>{{ "{:,}".format(stats.total_units) }}</strong><small>across all products</small></div>
+  </div>
+  <div class="card kpi">
+    <span class="kpi-icon c-green">{{ icon('peso') }}</span>
+    <div><p>Stock value</p><strong>₱{{ "{:,.2f}".format(stats.stock_value) }}</strong><small>price × quantity</small></div>
+  </div>
+  <div class="card kpi {{ 'kpi-warn' if stats.low_stock }}">
+    <span class="kpi-icon c-amber">{{ icon('alert') }}</span>
+    <div><p>Need restock</p><strong>{{ stats.low_stock|length }}</strong><small>{{ stats.out_of_stock }} out of stock · ≤ {{ stats.threshold }} units</small></div>
+  </div>
 </div>
-<div class="grid2">
-  <section>
-    <h2>Low stock</h2>
-    {% if stats.low_stock %}
-    <table><tr><th>Product</th><th class="num">Qty</th></tr>
-      {% for p in stats.low_stock %}
-      <tr><td><a href="{{ url_for('inventory.product_detail', product_id=p.id) }}">{{ p.name }}</a></td><td class="num">{{ p.quantity }}</td></tr>
-      {% endfor %}</table>
-    {% else %}<p class="muted">Everything is well stocked.</p>{% endif %}
-  </section>
-  <section>
-    <h2>Recent transactions</h2>
+
+<div class="grid-dash">
+  <section class="card">
+    <div class="card-head"><h2>Recent activity</h2><a class="link" href="{{ url_for('inventory.product_list') }}">All products →</a></div>
     {% if stats.recent %}
-    <table><tr><th>When</th><th>Product</th><th>Type</th><th class="num">Qty</th></tr>
+    <ul class="activity">
       {% for t in stats.recent %}
-      <tr><td>{{ t.created_at|local('%b %d, %H:%M') }}</td><td>{{ t.product.name }}</td>
-        <td><span class="tag {{ t.kind|lower }}">{{ t.kind }}</span></td><td class="num">{{ t.quantity }}</td></tr>
-      {% endfor %}</table>
-    {% else %}<p class="muted">No stock movements yet.</p>{% endif %}
+      <li>
+        <span class="act-icon {{ 'act-in' if t.kind == 'IN' else 'act-out' }}">{{ icon('in' if t.kind == 'IN' else 'out', 16) }}</span>
+        <div class="act-body">
+          <a href="{{ url_for('inventory.product_detail', product_id=t.product.id) }}">{{ t.product.name }}</a>
+          <small>{{ 'Received' if t.kind == 'IN' else 'Released' }}{% if t.note %} · {{ t.note }}{% endif %}</small>
+        </div>
+        <div class="act-meta">
+          <strong class="{{ 'txt-green' if t.kind == 'IN' else 'txt-red' }}">{{ '+' if t.kind == 'IN' else '−' }}{{ t.quantity }}</strong>
+          <small>{{ t.created_at|local('%b %d, %H:%M') }}</small>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty small"><span class="empty-icon">{{ icon('clock', 22) }}</span><p>No stock movements yet.</p></div>
+    {% endif %}
   </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Needs restock</h2></div>
+      {% if stats.low_stock %}
+      <ul class="mini-list">
+        {% for p in stats.low_stock %}
+        <li>
+          {{ avatar(p.name) }}
+          <a href="{{ url_for('inventory.product_detail', product_id=p.id) }}">{{ p.name }}</a>
+          <span class="badge {{ 'badge-red' if p.quantity == 0 else 'badge-amber' }}">{{ p.quantity }} left</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty small"><span class="empty-icon ok">{{ icon('check', 22) }}</span><p>Everything is well stocked.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Units by category</h2></div>
+      {% if stats.categories %}
+      <ul class="bars">
+        {% for c in stats.categories %}
+        <li>
+          <div class="bar-label"><span>{{ c.name }}</span><span class="muted">{{ c.units }} units</span></div>
+          <div class="bar"><span style="width: {{ [c.pct, 2]|max }}%"></span></div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty small"><p>No products yet.</p></div>
+      {% endif %}
+    </section>
+  </div>
 </div>
 {% endblock %}
