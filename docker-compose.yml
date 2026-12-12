@@ -1,0 +1,40 @@
+name: inventory-app
+
+# Two services on one private network:
+#   browser -> web (Flask, port 8000) -> db (PostgreSQL, port 5432)
+services:
+  web:
+    build: .
+    image: inventory-app:latest
+    container_name: inventory_web
+    ports:
+      - "${WEB_PORT:-8000}:8000"        # host:container
+    env_file: .env                      # DB credentials + secret key
+    environment:
+      DB_HOST: db                       # the db service name is its hostname
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy      # wait until PostgreSQL accepts connections
+    restart: unless-stopped
+    networks: [inventory_net]
+
+  db:
+    image: postgres:16-alpine
+    container_name: inventory_db
+    env_file: .env                      # POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD
+    volumes:
+      - inventory_data:/var/lib/postgresql/data   # data survives container removal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [inventory_net]
+
+volumes:
+  inventory_data:
+
+networks:
+  inventory_net:

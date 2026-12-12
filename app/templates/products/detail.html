@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<h1>{{ product.name }} <code>{{ product.sku }}</code></h1>
+<p class="muted">{{ product.category }} · ₱{{ "{:,.2f}".format(product.price) }} each</p>
+<div class="cards">
+  <div class="card {% if product.quantity <= threshold %}warn{% endif %}"><span>In stock</span><strong>{{ product.quantity }}</strong></div>
+  <div class="card"><span>Value</span><strong>₱{{ "{:,.2f}".format(product.price * product.quantity) }}</strong></div>
+</div>
+<div class="grid2">
+  <section>
+    <h2>Record stock movement</h2>
+    <form method="post" action="{{ url_for('inventory.product_stock', product_id=product.id) }}" class="form">
+      <label>Type <select name="kind"><option value="IN">Stock in (received)</option><option value="OUT">Stock out (sold/used)</option></select></label>
+      <label>Quantity <input name="quantity" type="number" min="1" required></label>
+      <label>Note <input name="note" maxlength="200" placeholder="optional"></label>
+      <button class="btn">Record</button>
+    </form>
+    <div class="row">
+      <a href="{{ url_for('inventory.product_edit', product_id=product.id) }}">Edit product</a>
+      <form method="post" action="{{ url_for('inventory.product_delete', product_id=product.id) }}" onsubmit="return confirm('Delete this product and its history?')">
+        <button class="danger">Delete</button></form>
+    </div>
+  </section>
+  <section>
+    <h2>History</h2>
+    {% if history %}
+    <table><tr><th>When</th><th>Type</th><th class="num">Qty</th><th>Note</th></tr>
+      {% for t in history %}
+      <tr><td>{{ t.created_at|local }}</td><td><span class="tag {{ t.kind|lower }}">{{ t.kind }}</span></td>
+        <td class="num">{{ t.quantity }}</td><td>{{ t.note }}</td></tr>
+      {% endfor %}</table>
+    {% else %}<p class="muted">No movements yet.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

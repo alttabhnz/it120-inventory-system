@@ -1,0 +1,59 @@
+"""Unit tests for the business rules.
+
+They run WITHOUT PostgreSQL: we inject the in-memory repositories into
+the same InventoryService the web app uses. This is possible only because
+of the Repository pattern.
+"""
+import pytest
+
+from app.repositories import InMemoryProductRepository, InMemoryTransactionRepository
+from app.services import InventoryService, ValidationError
+
+
+@pytest.fixture
+def svc():
+    return InventoryService(InMemoryProductRepository(), InMemoryTransactionRepository(),
+                            low_stock_threshold=5)
+
+
+def test_create_product_with_initial_stock(svc):
+    p = svc.create_product({"sku": "abc-1", "name": "Ballpen", "price": "12.5", "quantity": "10"})
+    assert p.sku == "ABC-1" and p.quantity == 10
+    assert len(svc.history(p.id)) == 1
+
+
+def test_duplicate_sku_rejected(svc):
+    svc.create_product({"sku": "X1", "name": "A"})
+    with pytest.raises(ValidationError):
+        svc.create_product({"sku": "x1", "name": "B"})
+
+
+def test_stock_in_and_out(svc):
+    p = svc.create_product({"sku": "S1", "name": "Notebook", "quantity": 3})
+    svc.stock_in(p.id, 7)
+    svc.stock_out(p.id, 4)
+    assert svc.get_product(p.id).quantity == 6
+
+
+def test_cannot_sell_more_than_stock(svc):
+    p = svc.create_product({"sku": "S2", "name": "Eraser", "quantity": 2})
+    with pytest.raises(ValidationError):
+        svc.stock_out(p.id, 5)
+    assert svc.get_product(p.id).quantity == 2
+
+
+def test_update_and_delete(svc):
+    p = svc.create_product({"sku": "S3", "name": "Ruler"})
+    svc.update_product(p.id, {"sku": "S3", "name": "Steel ruler", "price": "30"})
+    assert svc.get_product(p.id).name == "Steel ruler"
+    svc.delete_product(p.id)
+    with pytest.raises(LookupError):
+        svc.get_product(p.id)
+
+
+def test_dashboard_low_stock(svc):
+    svc.create_product({"sku": "A", "name": "Low", "quantity": 1, "price": "10"})
+    svc.create_product({"sku": "B", "name": "High", "quantity": 50, "price": "2"})
+    d = svc.dashboard()
+    assert d["total_products"] == 2 and d["total_units"] == 51
+    assert [p.name for p in d["low_stock"]] == ["Low"]

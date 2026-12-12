@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="cards">
+  <div class="card"><span>Products</span><strong>{{ stats.total_products }}</strong></div>
+  <div class="card"><span>Units in stock</span><strong>{{ stats.total_units }}</strong></div>
+  <div class="card"><span>Stock value</span><strong>₱{{ "{:,.2f}".format(stats.stock_value) }}</strong></div>
+  <div class="card {% if stats.low_stock %}warn{% endif %}"><span>Low stock (≤ {{ stats.threshold }})</span><strong>{{ stats.low_stock|length }}</strong></div>
+</div>
+<div class="grid2">
+  <section>
+    <h2>Low stock</h2>
+    {% if stats.low_stock %}
+    <table><tr><th>Product</th><th class="num">Qty</th></tr>
+      {% for p in stats.low_stock %}
+      <tr><td><a href="{{ url_for('inventory.product_detail', product_id=p.id) }}">{{ p.name }}</a></td><td class="num">{{ p.quantity }}</td></tr>
+      {% endfor %}</table>
+    {% else %}<p class="muted">Everything is well stocked.</p>{% endif %}
+  </section>
+  <section>
+    <h2>Recent transactions</h2>
+    {% if stats.recent %}
+    <table><tr><th>When</th><th>Product</th><th>Type</th><th class="num">Qty</th></tr>
+      {% for t in stats.recent %}
+      <tr><td>{{ t.created_at|local('%b %d, %H:%M') }}</td><td>{{ t.product.name }}</td>
+        <td><span class="tag {{ t.kind|lower }}">{{ t.kind }}</span></td><td class="num">{{ t.quantity }}</td></tr>
+      {% endfor %}</table>
+    {% else %}<p class="muted">No stock movements yet.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

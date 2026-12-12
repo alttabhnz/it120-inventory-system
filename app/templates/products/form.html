@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}{{ 'Edit' if product else 'New' }} product{% endblock %}
+{% block content %}
+<h1>{{ 'Edit ' ~ product.name if product else 'New product' }}</h1>
+<form method="post" class="form">
+  <label>SKU <input name="sku" required maxlength="40" value="{{ form.sku or (product.sku if product else '') }}"></label>
+  <label>Name <input name="name" required maxlength="120" value="{{ form.name or (product.name if product else '') }}"></label>
+  <label>Category <input name="category" maxlength="60" value="{{ form.category or (product.category if product else 'General') }}"></label>
+  <label>Price (₱) <input name="price" type="number" step="0.01" min="0" value="{{ form.price or (product.price if product else '0.00') }}"></label>
+  {% if not product %}
+  <label>Initial quantity <input name="quantity" type="number" min="0" value="{{ form.quantity or 0 }}"></label>
+  {% endif %}
+  <div class="row"><button class="btn">Save</button>
+    <a href="{{ url_for('inventory.product_detail', product_id=product.id) if product else url_for('inventory.product_list') }}">Cancel</a></div>
+</form>
+{% endblock %}
